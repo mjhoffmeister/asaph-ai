@@ -1,0 +1,463 @@
+openapi: 3.0.3
+info:
+  title: Asaph.AI Admin API
+  description: API for administrative operations (Grandmaster only)
+  version: 1.0.0
+
+servers:
+  - url: https://api.asaphai.com/v1/admin
+    description: Production API
+  - url: https://localhost:7001/v1/admin
+    description: Local development
+
+security:
+  - BearerAuth: []
+
+paths:
+  /songs:
+    post:
+      summary: Add a new song to the index
+      operationId: addSong
+      tags:
+        - Song Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddSongRequest'
+      responses:
+        '201':
+          description: Song added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SongResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /songs/{songId}:
+    put:
+      summary: Update song details
+      operationId: updateSong
+      tags:
+        - Song Management
+      parameters:
+        - name: songId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSongRequest'
+      responses:
+        '200':
+          description: Song updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SongResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    delete:
+      summary: Deactivate a song
+      operationId: deactivateSong
+      tags:
+        - Song Management
+      parameters:
+        - name: songId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Song deactivated
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /configuration:
+    get:
+      summary: Get all system configuration
+      operationId: getConfiguration
+      tags:
+        - Configuration
+      responses:
+        '200':
+          description: Configuration retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigurationResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    put:
+      summary: Update system configuration
+      operationId: updateConfiguration
+      tags:
+        - Configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateConfigurationRequest'
+      responses:
+        '200':
+          description: Configuration updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigurationResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /users:
+    post:
+      summary: Create a new user
+      operationId: createUser
+      tags:
+        - User Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    get:
+      summary: List all users
+      operationId: listUsers
+      tags:
+        - User Management
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [SongDirector, Grandmaster]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [Active, Inactive]
+      responses:
+        '200':
+          description: Users retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsersListResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /users/{userId}:
+    put:
+      summary: Update user details
+      operationId: updateUser
+      tags:
+        - User Management
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    delete:
+      summary: Deactivate a user
+      operationId: deactivateUser
+      tags:
+        - User Management
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: User deactivated
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    AddSongRequest:
+      type: object
+      required:
+        - title
+        - type
+        - availableKeys
+        - preferredTempo
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        type:
+          type: string
+          enum: [Hymn, Chorus, BridgeSong]
+        availableKeys:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          example: ["G", "A", "F"]
+        preferredTempo:
+          type: string
+          enum: [Slow, Moderate, Fast]
+        tags:
+          type: array
+          items:
+            type: string
+          example: ["classic", "salvation"]
+
+    UpdateSongRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        availableKeys:
+          type: array
+          items:
+            type: string
+          minItems: 1
+        preferredTempo:
+          type: string
+          enum: [Slow, Moderate, Fast]
+        tags:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [Active, Inactive]
+
+    SongResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        type:
+          type: string
+          enum: [Hymn, Chorus, BridgeSong]
+        availableKeys:
+          type: array
+          items:
+            type: string
+        preferredTempo:
+          type: string
+          enum: [Slow, Moderate, Fast]
+        tags:
+          type: array
+          items:
+            type: string
+        addedAt:
+          type: string
+          format: date-time
+        lastUsed:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum: [Active, Inactive]
+
+    ConfigurationResponse:
+      type: object
+      properties:
+        configurations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConfigItem'
+
+    ConfigItem:
+      type: object
+      properties:
+        key:
+          type: string
+          example: "email.churchOffice"
+        value:
+          type: string
+          example: "office@church.org"
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+
+    UpdateConfigurationRequest:
+      type: object
+      required:
+        - configurations
+      properties:
+        configurations:
+          type: array
+          items:
+            type: object
+            required:
+              - key
+              - value
+            properties:
+              key:
+                type: string
+              value:
+                type: string
+
+    CreateUserRequest:
+      type: object
+      required:
+        - email
+        - role
+        - displayName
+      properties:
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [SongDirector, Grandmaster]
+        displayName:
+          type: string
+          maxLength: 100
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          maxLength: 100
+        role:
+          type: string
+          enum: [SongDirector, Grandmaster]
+        status:
+          type: string
+          enum: [Active, Inactive]
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [SongDirector, Grandmaster]
+        displayName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum: [Active, Inactive]
+
+    UsersListResponse:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserResponse'
+        total:
+          type: integer
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Forbidden:
+      description: Grandmaster role required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "FORBIDDEN"
+            message: "Grandmaster role required for this operation"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+tags:
+  - name: Song Management
+    description: Manage songs in the index
+  - name: Configuration
+    description: System configuration management
+  - name: User Management
+    description: User account management

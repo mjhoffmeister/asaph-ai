@@ -1,0 +1,709 @@
+openapi: 3.0.3
+info:
+  title: Asaph.AI Planning API
+  description: API for worship service planning conversations and operations
+  version: 1.0.0
+  contact:
+    name: Asaph.AI Team
+
+servers:
+  - url: https://api.asaphai.com/v1
+    description: Production API
+  - url: https://localhost:7001/v1
+    description: Local development
+
+security:
+  - BearerAuth: []
+
+paths:
+  /planning/sessions:
+    post:
+      summary: Start a new planning session
+      operationId: startPlanningSession
+      tags:
+        - Planning
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartSessionRequest'
+      responses:
+        '201':
+          description: Session created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /planning/sessions/{sessionId}/messages:
+    post:
+      summary: Send a chat message in a planning session
+      operationId: sendChatMessage
+      tags:
+        - Planning
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatMessageRequest'
+      responses:
+        '200':
+          description: Message processed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    get:
+      summary: Get conversation history for a session
+      operationId: getConversationHistory
+      tags:
+        - Planning
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: Conversation history retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationHistoryResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /planning/sessions/{sessionId}/finalize:
+    post:
+      summary: Finalize a service plan
+      operationId: finalizeServicePlan
+      tags:
+        - Planning
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinalizeRequest'
+      responses:
+        '200':
+          description: Service plan finalized successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinalizeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /planning/plans/{planId}:
+    get:
+      summary: Get a service plan by ID
+      operationId: getServicePlan
+      tags:
+        - Planning
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Service plan ID
+      responses:
+        '200':
+          description: Service plan retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicePlanResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /planning/plans:
+    get:
+      summary: List service plans
+      operationId: listServicePlans
+      tags:
+        - Planning
+      parameters:
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Filter plans from this date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Filter plans to this date
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [Draft, PendingApproval, Approved, Finalized]
+          description: Filter by status
+      responses:
+        '200':
+          description: Plans retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicePlansListResponse'
+
+  /planning/plans/{planId}/approve:
+    post:
+      summary: Approve a service plan (Grandmaster only)
+      operationId: approveServicePlan
+      tags:
+        - Planning
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Plan approved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApproveResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /songs:
+    get:
+      summary: List songs in index
+      operationId: listSongs
+      tags:
+        - Songs
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [Hymn, Chorus, BridgeSong]
+          description: Filter by song type
+        - name: tag
+          in: query
+          schema:
+            type: string
+          description: Filter by tag
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [Active, Inactive]
+          description: Filter by status
+      responses:
+        '200':
+          description: Songs retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SongsListResponse'
+
+  /songs/{songId}:
+    get:
+      summary: Get song details
+      operationId: getSong
+      tags:
+        - Songs
+      parameters:
+        - name: songId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Song retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SongResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /songs/requests:
+    post:
+      summary: Request a new song
+      operationId: requestSong
+      tags:
+        - Songs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SongRequestRequest'
+      responses:
+        '201':
+          description: Song request created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SongRequestResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+    get:
+      summary: List song requests
+      operationId: listSongRequests
+      tags:
+        - Songs
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [Pending, Approved, Rejected]
+      responses:
+        '200':
+          description: Song requests retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SongRequestsListResponse'
+
+  /songs/requests/{requestId}/approve:
+    post:
+      summary: Approve a song request (Grandmaster only)
+      operationId: approveSongRequest
+      tags:
+        - Songs
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveSongRequestRequest'
+      responses:
+        '200':
+          description: Song request approved and added to index
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApproveSongRequestResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Planning session ID
+
+  schemas:
+    StartSessionRequest:
+      type: object
+      required:
+        - serviceDate
+      properties:
+        serviceDate:
+          type: string
+          format: date
+          description: Date of worship service
+          example: "2025-11-03"
+
+    SessionResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          example: "sess_abc123"
+        servicePlanId:
+          type: string
+          example: "serviceplan_01J8..."
+        serviceDate:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+
+    ChatMessageRequest:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          maxLength: 2000
+          example: "I want to include Amazing Grace"
+
+    ChatMessageResponse:
+      type: object
+      properties:
+        response:
+          type: string
+          example: "Great choice! Amazing Grace is available in keys G, A, and F. Which key would you prefer?"
+        suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SongSuggestion'
+
+    SongSuggestion:
+      type: object
+      properties:
+        songId:
+          type: string
+        title:
+          type: string
+        type:
+          type: string
+          enum: [Hymn, Chorus, BridgeSong]
+        reason:
+          type: string
+          example: "Complements the theme of grace"
+
+    ConversationHistoryResponse:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+
+    ChatMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant, system]
+        content:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    FinalizeRequest:
+      type: object
+      required:
+        - confirmed
+      properties:
+        confirmed:
+          type: boolean
+        notes:
+          type: string
+          maxLength: 1000
+
+    FinalizeResponse:
+      type: object
+      properties:
+        servicePlanId:
+          type: string
+        status:
+          type: string
+          enum: [Finalized]
+        emailSent:
+          type: boolean
+
+    ServicePlanResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        serviceDate:
+          type: string
+          format: date
+        songs:
+          type: array
+          items:
+            $ref: '#/components/schemas/SongSlot'
+        status:
+          type: string
+          enum: [Draft, PendingApproval, Approved, Finalized]
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        approvedBy:
+          type: string
+          nullable: true
+        approvedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    SongSlot:
+      type: object
+      properties:
+        position:
+          type: integer
+          minimum: 1
+          maximum: 10
+        songId:
+          type: string
+        title:
+          type: string
+        key:
+          type: string
+          example: "G"
+        tempo:
+          type: string
+          enum: [Slow, Moderate, Fast]
+        notes:
+          type: string
+          maxLength: 500
+
+    ServicePlansListResponse:
+      type: object
+      properties:
+        plans:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServicePlanResponse'
+        total:
+          type: integer
+
+    ApproveResponse:
+      type: object
+      properties:
+        servicePlanId:
+          type: string
+        status:
+          type: string
+          enum: [Approved]
+        approvedBy:
+          type: string
+        approvedAt:
+          type: string
+          format: date-time
+
+    SongResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        type:
+          type: string
+          enum: [Hymn, Chorus, BridgeSong]
+        availableKeys:
+          type: array
+          items:
+            type: string
+          example: ["G", "A", "F"]
+        preferredTempo:
+          type: string
+          enum: [Slow, Moderate, Fast]
+        tags:
+          type: array
+          items:
+            type: string
+        lastUsed:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum: [Active, Inactive]
+
+    SongsListResponse:
+      type: object
+      properties:
+        songs:
+          type: array
+          items:
+            $ref: '#/components/schemas/SongResponse'
+        total:
+          type: integer
+
+    SongRequestRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        additionalNotes:
+          type: string
+          maxLength: 1000
+
+    SongRequestResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+          enum: [Pending]
+        requestedBy:
+          type: string
+        requestedAt:
+          type: string
+          format: date-time
+
+    SongRequestsListResponse:
+      type: object
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/SongRequestDetail'
+        total:
+          type: integer
+
+    SongRequestDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        additionalNotes:
+          type: string
+        status:
+          type: string
+          enum: [Pending, Approved, Rejected]
+        requestedBy:
+          type: string
+        requestedAt:
+          type: string
+          format: date-time
+        approvedBy:
+          type: string
+          nullable: true
+        approvedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    ApproveSongRequestRequest:
+      type: object
+      required:
+        - songDetails
+      properties:
+        songDetails:
+          type: object
+          required:
+            - type
+            - availableKeys
+            - preferredTempo
+          properties:
+            type:
+              type: string
+              enum: [Hymn, Chorus, BridgeSong]
+            availableKeys:
+              type: array
+              items:
+                type: string
+              minItems: 1
+            preferredTempo:
+              type: string
+              enum: [Slow, Moderate, Fast]
+            tags:
+              type: array
+              items:
+                type: string
+
+    ApproveSongRequestResponse:
+      type: object
+      properties:
+        requestId:
+          type: string
+        songId:
+          type: string
+        status:
+          type: string
+          enum: [Approved]
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "INVALID_REQUEST"
+            message: "Service date must be in the future"
+
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "UNAUTHORIZED"
+            message: "Valid JWT token required"
+
+    Forbidden:
+      description: Insufficient permissions
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "FORBIDDEN"
+            message: "Grandmaster role required for approval"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "NOT_FOUND"
+            message: "Session not found"
+
+tags:
+  - name: Planning
+    description: Worship service planning operations
+  - name: Songs
+    description: Song index and request management
